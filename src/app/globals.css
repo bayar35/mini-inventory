@@ -24,3 +24,14 @@ body {
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
 }
+
+@media print {
+  body.printing-mode main > *:not(:has(#printable-receipt)) {
+    display: none !important;
+  }
+  body.printing-mode #printable-receipt {
+    position: static !important;
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+}

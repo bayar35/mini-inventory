@@ -1,46 +1,75 @@
 import { CreateProductInput, Product } from "@/types/product";
 
-const STORAGE_KEY = "mini_inventory_products";
+export interface OrderItem {
+  id: string;
+  productId: string;
+  productName: string;
+  quantity: number;
+  unitPrice: number;
+  totalPrice: number;
+  customerName: string;
+  customerPhone?: string;
+  channel: "Web" | "Facebook" | "Instagram" | "TikTok" | "Voice";
+  status: "Pending" | "Confirmed" | "Delivered" | "Cancelled";
+  createdAt?: string;
+}
 
-const INITIAL_PRODUCTS: Product[] = [
-  { id: "1", name: "Hydraulic Pump X200", category: "Parts", stock: 12, price: 450 },
-  { id: "2", name: "Excavator Filter Kit", category: "Parts", stock: 0, price: 85 },
-  { id: "3", name: "Torque Wrench Set", category: "Tools", stock: 7, price: 190 },
-  { id: "4", name: "Portable Air Compressor", category: "Equipment", stock: 3, price: 620 },
-];
-
-const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-
-function getStoredProducts(): Product[] {
-  if (typeof window === "undefined") return INITIAL_PRODUCTS;
-  const raw = localStorage.getItem(STORAGE_KEY);
-  if (!raw) {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(INITIAL_PRODUCTS));
-    return INITIAL_PRODUCTS;
-  }
-  return JSON.parse(raw);
+export interface CreateOrderInput {
+  productId: string;
+  quantity: number;
+  customerName: string;
+  customerPhone?: string;
+  channel?: "Web" | "Facebook" | "Instagram" | "TikTok" | "Voice";
 }
 
 export async function fetchProducts(): Promise<Product[]> {
-  await delay(400);
-  return getStoredProducts();
+  const res = await fetch("/api/products", { cache: "no-store" });
+  if (!res.ok) {
+    throw new Error("Барааны жагсаалт татахад алдаа гарлаа");
+  }
+  return res.json();
 }
 
 export async function createProduct(input: CreateProductInput): Promise<Product> {
-  await delay(300);
-  const products = getStoredProducts();
-  const newProduct: Product = {
-    id: crypto.randomUUID(),
-    ...input,
-  };
-  const updated = [newProduct, ...products];
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
-  return newProduct;
+  const res = await fetch("/api/products", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input),
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    throw new Error(data.error || "Шинэ бараа нэмэхэд алдаа гарлаа");
+  }
+  return data;
 }
 
 export async function deleteProduct(id: string): Promise<void> {
-  await delay(200);
-  const products = getStoredProducts();
-  const updated = products.filter((item) => item.id !== id);
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
+  const res = await fetch(`/api/products/${id}`, {
+    method: "DELETE",
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    throw new Error(data.error || "Бараа устгахад алдаа гарлаа");
+  }
+}
+
+export async function fetchOrders(): Promise<OrderItem[]> {
+  const res = await fetch("/api/orders", { cache: "no-store" });
+  if (!res.ok) {
+    throw new Error("Захиалгын жагсаалт татахад алдаа гарлаа");
+  }
+  return res.json();
+}
+
+export async function createOrder(input: CreateOrderInput): Promise<OrderItem> {
+  const res = await fetch("/api/orders", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input),
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    throw new Error(data.error || "Захиалга үүсгэхэд алдаа гарлаа");
+  }
+  return data;
 }
