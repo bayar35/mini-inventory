@@ -7,6 +7,7 @@ import FilterBar from "@/components/FilterBar";
 import AddProductForm from "@/components/AddProductForm";
 import ProductTable from "@/components/ProductTable";
 import OrdersTable from "@/components/OrdersTable";
+import { useRouter } from "next/navigation";
 import StockMovementHistory from '@/components/StockMovementHistory';
 import {
   fetchOrders,
@@ -43,6 +44,13 @@ export default function HomePage() {
     queryKey: ["orders"],
     queryFn: fetchOrders,
   });
+
+  const router = useRouter();
+    const handleLogout = async () => {
+    await fetch("/api/auth", { method: "DELETE" });
+    router.push("/login");
+    router.refresh();
+  };
 
   const [selectedProductId, setSelectedProductId] = useState("");
   const [quantity, setQuantity] = useState(1);
@@ -200,7 +208,7 @@ export default function HomePage() {
 
   return (
     <main className="max-w-5xl mx-auto p-6 space-y-6">
-      <header className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <header className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">
             Mini Inventory &amp; Order Tracker
@@ -209,10 +217,20 @@ export default function HomePage() {
             Next.js + TypeScript + MongoDB + TanStack Query + Tailwind CSS
           </p>
         </div>
-        <div className="text-sm font-medium bg-white px-3 py-1.5 rounded-lg border border-slate-200">
-          Нийт бараа: {products.length} | Захиалга: {orders.length}
+        <div className="flex items-center gap-2">
+          <div className="text-sm font-medium bg-white px-3 py-1.5 rounded-lg border border-slate-200">
+            Нийт бараа: {products.length} | Захиалга: {orders.length}
+          </div>
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="text-sm font-medium bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 px-3 py-1.5 rounded-lg transition cursor-pointer"
+          >
+            Гарах
+          </button>
         </div>
       </header>
+
 
       <AddProductForm />
       <FilterBar />

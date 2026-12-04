@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/mongodb";
 import { Product } from "@/lib/db-models";
+import { logStockMovement } from "@/lib/logStockMovement";
 
 export async function PATCH(
   req: Request,
@@ -11,6 +12,36 @@ export async function PATCH(
     const { id } = await context.params;
     const body = await req.json();
 
+    // 1. Хэрэв "+ Орлого" (addStock) товчоор үлдэгдэл нэмж байгаа бол:
+    if (typeof body.addStock === "number" && body.addStock > 0) {
+      const product = await Product.findById(id);
+      if (!product) {
+        return NextResponse.json({ error: "Бараа олдсонгүй" }, { status: 404 });
+      }
+
+      const addQty = Math.floor(Number(body.addStock));
+      const previousStock = product.stock;
+      product.stock = previousStock + addQty;
+      await product.save();
+
+      // Агуулахын хөдөлгөөний түүхэнд "+ Орлого" гэж бүртгэх
+      await logStockMovement({
+        productId: product._id,
+        productName: product.name,
+        type: "IN",
+        quantity: addQty,
+        previousStock,
+        newStock: product.stock,
+        reason: "Агуулахад нэмж орлогодов",
+      });
+
+      return NextResponse.json({
+        id: String(product._id),
+        ...product.toObject(),
+      });
+    }
+
+    // 2. Бусад тохиргоо (Улаан босго, урамшуулал гэх мэт) шинэчлэх:
     const updateFields: Record<string, unknown> = {};
 
     if (typeof body.stock === "number") {
